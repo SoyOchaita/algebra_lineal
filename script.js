@@ -143,6 +143,7 @@ const SECTOR_COLORS = [
   '#2471a3',  // 4: azul
   '#7d3c98',  // 5: púrpura
   '#ca6f1e',  // 6: naranja
+  '#16a085',  // 7: verde azulado
 ];
 
 /** Calcula los vértices del polígono regular. Primer vértice apunta arriba. */
@@ -205,7 +206,7 @@ function renderPolygon(n, perm) {
   }
 
   /* Sectores */
-  const fontSize = n <= 3 ? 24 : n === 4 ? 21 : n === 5 ? 18 : 16;
+  const fontSize = n <= 3 ? 24 : n === 4 ? 21 : n === 5 ? 18 : n === 6 ? 16 : 14;
   for (let posIdx = 0; posIdx < n; posIdx++) {
     const sn     = perm[posIdx];
     const color  = SECTOR_COLORS[(sn - 1) % SECTOR_COLORS.length];
@@ -597,7 +598,7 @@ function refreshPedagogy(el) {
 function refreshGroupDesc() {
   const n    = App.n;
   const NSUB = toSub(n);
-  const POLY = { 3: 'triángulo equilátero', 4: 'cuadrado', 5: 'pentágono regular', 6: 'hexágono regular' };
+  const POLY = { 3: 'triángulo equilátero', 4: 'cuadrado', 5: 'pentágono regular', 6: 'hexágono regular', 7: 'heptágono regular' };
   document.getElementById('groupDesc').innerHTML =
     `El grupo diédrico <strong>D${NSUB}</strong> tiene <strong>${2*n} elementos</strong>:
      ${n} rotaciones y ${n} reflexiones.
