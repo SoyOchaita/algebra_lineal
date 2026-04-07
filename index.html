@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Grupos Diédricos — Simetrías de Polígonos Regulares</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=JetBrains+Mono:wght@400;500&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- GSAP CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+</head>
+<body>
+
+  <!-- ╔══════════════════════════════════════════════════════╗ -->
+  <!--   HEADER                                               -->
+  <!-- ╚══════════════════════════════════════════════════════╝ -->
+  <header class="app-header">
+    <div class="header-left">
+      <span class="header-icon">⬡</span>
+      <div>
+        <h1 class="header-title">Álgebra Lineal & Simetrías</h1>
+        <div class="module-tabs">
+          <button class="module-tab active" data-target="moduleSymmetry">Grupos Diédricos</button>
+          <button class="module-tab" data-target="moduleCrypto">Criptografía Matricial</button>
+        </div>
+      </div>
+    </div>
+    <div class="header-right" id="symmetryHeaderControls">
+      <label class="poly-label">Figura:</label>
+      <div class="poly-selector" id="polySelector">
+        <button class="poly-btn active" data-n="3">Triángulo <span>D₃</span></button>
+        <button class="poly-btn" data-n="4">Cuadrado <span>D₄</span></button>
+        <button class="poly-btn" data-n="5">Pentágono <span>D₅</span></button>
+        <button class="poly-btn" data-n="6">Hexágono <span>D₆</span></button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ╔══════════════════════════════════════════════════════╗ -->
+  <!--   MODULO 1: GRUPOS DIEDRICOS                               -->
+  <!-- ╚══════════════════════════════════════════════════════╝ -->
+  <div id="moduleSymmetry" class="app-module">
+  <main class="app-main">
+
+    <!-- LEFT PANEL: Transformaciones -->
+    <aside class="panel panel-left">
+      <div class="panel-header">
+        <span class="panel-icon">⟳</span>
+        <h2>Transformaciones</h2>
+      </div>
+
+      <div class="transform-section">
+        <h3 class="section-title">Rotaciones</h3>
+        <div class="btn-grid" id="rotationBtns"></div>
+      </div>
+
+      <div class="transform-section">
+        <h3 class="section-title">Reflexiones</h3>
+        <div class="btn-grid" id="reflectionBtns"></div>
+      </div>
+
+      <div class="transform-section">
+        <button class="reset-btn" id="resetBtn">
+          ↺ Restablecer identidad
+        </button>
+      </div>
+
+      <!-- Composición -->
+      <div class="compose-section">
+        <div class="panel-header">
+          <span class="panel-icon">∘</span>
+          <h2>Composición</h2>
+        </div>
+        <p class="compose-hint">Selecciona A y luego B → se aplica A primero, luego B</p>
+
+        <div class="compose-slots">
+          <div class="compose-slot" id="slotA">
+            <div class="slot-label">A</div>
+            <div class="slot-value" id="slotAVal">—</div>
+          </div>
+          <div class="compose-arrow">∘</div>
+          <div class="compose-slot" id="slotB">
+            <div class="slot-label">B</div>
+            <div class="slot-value" id="slotBVal">—</div>
+          </div>
+        </div>
+
+        <div class="compose-result" id="composeResult" style="display:none">
+          <div class="result-eq" id="resultEq"></div>
+          <div class="result-matrix" id="resultMatrix"></div>
+        </div>
+
+        <div class="compose-controls">
+          <button class="action-btn" id="composeBtn" disabled>Componer A∘B</button>
+          <button class="action-btn secondary" id="clearComposeBtn">Limpiar</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER: Escenario SVG -->
+    <section class="stage">
+      <div class="stage-header">
+        <div class="current-state" id="currentState">
+          <span class="state-label">Estado actual:</span>
+          <span class="state-perm" id="statePermDisplay">e : 123 → 123</span>
+        </div>
+      </div>
+
+      <div class="svg-container" id="svgContainer">
+        <svg id="mainSvg" viewBox="-160 -160 320 320" xmlns="http://www.w3.org/2000/svg">
+          <!-- Ejes de reflexión -->
+          <g id="axesGroup"></g>
+          <!-- Polígono sectores -->
+          <g id="sectorsGroup"></g>
+          <!-- Borde polígono -->
+          <g id="borderGroup"></g>
+          <!-- Etiquetas de vértices -->
+          <g id="vertexLabels"></g>
+          <!-- Etiquetas de sectores -->
+          <g id="sectorLabels"></g>
+          <!-- Indicador de orientación -->
+          <g id="orientGroup"></g>
+        </svg>
+      </div>
+
+      <!-- Matriz actual -->
+      <div class="matrix-display" id="matrixDisplay">
+        <div class="matrix-title" id="matrixTitle">e (identidad)</div>
+        <div class="matrix-body" id="matrixBody"></div>
+      </div>
+    </section>
+
+    <!-- RIGHT PANEL: Info matemática -->
+    <aside class="panel panel-right">
+      <div class="panel-header">
+        <span class="panel-icon">∑</span>
+        <h2>Información</h2>
+      </div>
+
+      <div class="info-card" id="infoCard">
+        <div class="info-row">
+          <span class="info-key">Grupo</span>
+          <span class="info-val" id="infoGroup">D₃</span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">Orden</span>
+          <span class="info-val" id="infoOrder">|D₃| = 6</span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">Transformación</span>
+          <span class="info-val" id="infoName">e</span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">Tipo</span>
+          <span class="info-val" id="infoType">Identidad</span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">Entrada</span>
+          <span class="info-val mono" id="infoInput">1 2 3</span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">Salida</span>
+          <span class="info-val mono" id="infoOutput">1 2 3</span>
+        </div>
+      </div>
+
+      <div class="pedagogy-card" id="pedagogyCard">
+        <h3 class="ped-title">📖 Lectura pedagógica</h3>
+        <p class="ped-text" id="pedText">
+          La <strong>identidad e</strong> deja cada sector en su posición original.
+          El sector 1 va al lugar 1, el 2 al 2 y el 3 al 3.
+          No hay rotación ni reflexión.
+        </p>
+      </div>
+
+      <div class="group-info-card">
+        <h3 class="ped-title">🔢 Sobre D<sub id="nSub">3</sub></h3>
+        <p class="ped-text" id="groupDesc">
+          El grupo diédrico <strong>D₃</strong> tiene <strong>6 elementos</strong>:
+          3 rotaciones y 3 reflexiones.
+          Describe todas las simetrías del triángulo equilátero.
+        </p>
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- ╔══════════════════════════════════════════════════════╗ -->
+  <!--   TABLA DE COMPOSICIÓN                                 -->
+  <!-- ╚══════════════════════════════════════════════════════╝ -->
+  <section class="table-section">
+    <div class="table-header">
+      <span class="panel-icon">⊞</span>
+      <h2>Tabla de composición del grupo</h2>
+      <span class="table-convention">Convención: fila (A) con columna (B) → resultado = A∘B (se aplica A primero, luego B)</span>
+    </div>
+    <div class="table-wrapper">
+      <table class="group-table" id="groupTable"></table>
+    </div>
+  </section>
+
+  <!-- ╔══════════════════════════════════════════════════════╗ -->
+  <!--   TABLA Y GRÁFICA DE CAYLEY                            -->
+  <!-- ╚══════════════════════════════════════════════════════╝ -->
+  <section class="cayley-section">
+    <div class="cayley-main-header">
+      <span class="panel-icon">⬡</span>
+      <div>
+        <h2>Tabla de Cayley &amp; Gráfica de Cayley</h2>
+        <p class="cayley-sub">Notación estándar: D<sub id="cayleyNSub">3</sub> = ⟨ a, b | a<sup>n</sup> = e, b² = e, bab = a⁻¹ ⟩</p>
+      </div>
+    </div>
+
+    <!-- pedagogía -->
+    <div class="cayley-pedagogy">
+      <div class="cayley-ped-card">
+        <span class="cayley-ped-icon">📖</span>
+        <div>
+          <strong>¿Qué es una gráfica de Cayley?</strong>
+          <p>Es un grafo dirigido donde cada <em>nodo</em> es un elemento del grupo y cada <em>arista</em> representa multiplicar por un generador.
+          Seguir una arista azul (<strong>a</strong>) equivale a multiplicar a la derecha por <em>a</em> (rotación).
+          Seguir una arista roja (<strong>b</strong>) equivale a multiplicar por <em>b</em> (reflexión).
+          Un camino en la gráfica representa una <em>palabra</em> en los generadores del grupo.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- layout: tabla + gráfica side by side -->
+    <div class="cayley-layout">
+
+      <!-- TABLA DE CAYLEY -->
+      <div class="cayley-panel cayley-panel-table">
+        <h3 class="cayley-panel-title">Tabla de Cayley</h3>
+        <p class="cayley-panel-hint">Haz clic en una celda para resaltar el nodo resultado en la gráfica.</p>
+        <div class="cayley-table-wrap" id="cayleyTableContainer"></div>
+      </div>
+
+      <!-- GRÁFICA DE CAYLEY -->
+      <div class="cayley-panel cayley-panel-graph">
+        <h3 class="cayley-panel-title">Gráfica de Cayley</h3>
+        <p class="cayley-panel-hint">Anillo exterior = rotaciones · Anillo interior = reflexiones</p>
+        <div class="cayley-graph-wrap">
+          <svg id="cayleyGraphSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+          <div class="cayley-tooltip" id="cayleyTooltip" style="display:none;"></div>
+        </div>
+        <div class="cayley-node-info" id="cayleyNodeInfo" style="display:none;"></div>
+      </div>
+
+    </div>
+
+    <!-- WORD WALKER -->
+    <div class="cayley-walker">
+      <h3 class="cayley-panel-title">Recorrido de una palabra</h3>
+      <p class="cayley-panel-hint">Ingresa una palabra en los generadores (ej. a²b, ba, bab) o selecciona una predefinida para ver el recorrido paso a paso desde <strong>e</strong>.</p>
+      <div class="cayley-walker-row">
+        <div class="cayley-quick-words" id="cayleyQuickWords"></div>
+        <div class="cayley-walker-input-row">
+          <input type="text" id="cayleyWordInput" class="cayley-word-input" placeholder="ej: a²b, bab, a³…" autocomplete="off" />
+          <button class="cayley-walk-btn" id="cayleyWalkBtn">▶ Recorrer</button>
+        </div>
+      </div>
+      <div class="cayley-walk-result" id="cayleyWalkResult" style="display:none;"></div>
+    </div>
+
+  </section>
+
+  </div> <!-- END moduleSymmetry -->
+
+  <!-- ╔══════════════════════════════════════════════════════╗ -->
+  <!--   MODULO 2: CRIPTOGRAFIA MATRICIAL                         -->
+  <!-- ╚══════════════════════════════════════════════════════╝ -->
+  <div id="moduleCrypto" class="app-module" style="display: none;">
+
+    <!-- BARRA SUPERIOR CRYPTO -->
+    <div class="crypto-topbar">
+      <div class="crypto-topbar-left">
+        <span class="crypto-topbar-icon">🔐</span>
+        <div>
+          <h2 class="crypto-topbar-title">Criptografía Matricial</h2>
+          <p class="crypto-topbar-sub">Multiplicación matricial convencional — Sin aritmética modular — Case-sensitive</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════ SECCIÓN 1: CONFIGURACIÓN ═══════════ -->
+    <section class="crypto-section">
+      <div class="crypto-section-header">
+        <span class="crypto-section-num">1</span>
+        <h3>Configuración</h3>
+      </div>
+      <div class="crypto-config-grid">
+
+        <!-- Tamaño de bloque -->
+        <div class="crypto-card">
+          <h4 class="crypto-card-title">Tamaño de Matriz (N×N)</h4>
+          <div class="crypto-size-selector">
+            <button class="crypto-size-btn active" data-size="2">2×2</button>
+            <button class="crypto-size-btn" data-size="3">3×3</button>
+            <button class="crypto-size-btn" data-size="4">4×4</button>
+            <button class="crypto-size-btn" data-size="5">5×5</button>
+          </div>
+        </div>
+
+        <!-- Matriz Cifradora -->
+        <div class="crypto-card crypto-card-matrix">
+          <h4 class="crypto-card-title">Matriz Cifradora K</h4>
+          <div class="crypto-matrix-visual">
+            <div class="crypto-bracket crypto-bracket-left"></div>
+            <div id="cryptoMatrixInputGrid" class="crypto-matrix-grid"></div>
+            <div class="crypto-bracket crypto-bracket-right"></div>
+          </div>
+          <div class="crypto-validation" id="cryptoValidationAlert"></div>
+        </div>
+
+        <!-- Alfabeto -->
+        <div class="crypto-card">
+          <h4 class="crypto-card-title">Alfabeto Personalizado <span class="crypto-badge" id="alphabetBadge">cargando…</span></h4>
+          <div class="crypto-alphabet-grid" id="cryptoAlphabetGrid"></div>
+          <details class="crypto-details">
+            <summary>Editar JSON del alfabeto</summary>
+            <textarea id="cryptoAlphabetInput" rows="6" class="crypto-textarea">{
+  "A":1,"B":2,"C":3,"D":4,"E":5,"F":6,"G":7,"H":8,"I":9,"J":10,
+  "K":11,"L":12,"M":13,"N":14,"O":15,"P":16,"Q":17,"R":18,"S":19,"T":20,
+  "U":21,"V":22,"W":23,"X":24,"Y":25,"Z":26,
+  "a":27,"b":28,"c":29,"d":30,"e":31,"f":32,"g":33,"h":34,"i":35,"j":36,
+  "k":37,"l":38,"m":39,"n":40,"o":41,"p":42,"q":43,"r":44,"s":45,"t":46,
+  "u":47,"v":48,"w":49,"x":50,"y":51,"z":52,
+  " ":53,"_":54,".":55,",":56
+}</textarea>
+            <button class="crypto-btn-sm" id="btnApplyAlphabet">Aplicar Alfabeto</button>
+          </details>
+          <!-- Carácter de relleno -->
+          <div class="crypto-pad-config">
+            <label class="crypto-pad-label">Carácter de relleno (padding):</label>
+            <input type="text" id="cryptoPadChar" value="_" maxlength="1" class="crypto-pad-input" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════ SECCIÓN 2: CIFRADO ═══════════ -->
+    <section class="crypto-section">
+      <div class="crypto-section-header">
+        <span class="crypto-section-num">2</span>
+        <h3>Cifrado</h3>
+      </div>
+      <div class="crypto-flow">
+        <div class="crypto-card crypto-card-input" style="flex:1.5;">
+          <h4 class="crypto-card-title">Texto Original</h4>
+          <input type="text" id="cryptoPlainText" class="crypto-text-input" placeholder="Escribe tu mensaje (case-sensitive)…" autocomplete="off" />
+          <button class="crypto-btn-primary" id="btnEncrypt">
+            <span>🔒</span> Cifrar
+          </button>
+        </div>
+        <div class="crypto-arrow-flow">→</div>
+        <div class="crypto-card crypto-card-output" style="flex:1;">
+          <h4 class="crypto-card-title">Matriz Cifrada (resultado)</h4>
+          <div class="crypto-result-box" id="encryptResultBox">—</div>
+          <button class="crypto-btn-sm crypto-btn-copy" id="btnCopyMatrix" style="display:none;">Copiar Matriz</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════ SECCIÓN 3: DESCIFRADO ═══════════ -->
+    <section class="crypto-section">
+      <div class="crypto-section-header">
+        <span class="crypto-section-num">3</span>
+        <h3>Descifrado</h3>
+      </div>
+
+      <!-- Tabs: automático vs manual vs texto -->
+      <div class="crypto-decrypt-tabs">
+        <button class="crypto-dtab active" data-dtab="auto">Descifrar resultado anterior</button>
+        <button class="crypto-dtab" data-dtab="manual">Ingresar matriz cifrada manualmente</button>
+        <button class="crypto-dtab" data-dtab="text">Ingresar texto cifrado</button>
+      </div>
+
+      <!-- Panel Auto -->
+      <div class="crypto-dtab-panel" id="dtabAuto">
+        <p class="crypto-hint">Se usará la matriz cifrada generada en la sección anterior.</p>
+        <button class="crypto-btn-primary crypto-btn-decrypt" id="btnDecryptAuto">
+          <span>🔓</span> Descifrar
+        </button>
+        <div class="crypto-result-box" id="decryptAutoResultBox" style="margin-top:16px;">—</div>
+      </div>
+
+      <!-- Panel Texto -->
+      <div class="crypto-dtab-panel" id="dtabText" style="display:none;">
+        <p class="crypto-hint">Escribe o pega el texto cifrado para descifrarlo con la clave K actual.</p>
+        <input type="text" id="cryptoCipherText" class="crypto-text-input" placeholder="Texto cifrado (case-sensitive)…" autocomplete="off" />
+        <button class="crypto-btn-primary crypto-btn-decrypt" id="btnDecryptText" style="margin-top:10px;">
+          <span>🔓</span> Descifrar Texto
+        </button>
+        <div class="crypto-result-box" id="decryptTextResultBox" style="margin-top:16px;">—</div>
+      </div>
+
+      <!-- Panel Manual -->
+      <div class="crypto-dtab-panel" id="dtabManual" style="display:none;">
+        <p class="crypto-hint">Define el número de columnas e ingresa los valores de la matriz cifrada.</p>
+        <div class="crypto-decrypt-cols-row">
+          <label class="crypto-pad-label">Columnas:</label>
+          <button class="crypto-col-btn" data-cols="-1">−</button>
+          <span class="crypto-col-count" id="decryptColCount">2</span>
+          <button class="crypto-col-btn" data-cols="+1">+</button>
+        </div>
+        <div class="crypto-matrix-visual" style="margin:14px 0;">
+          <div class="crypto-bracket crypto-bracket-left"></div>
+          <div id="decryptMatrixGrid" class="crypto-matrix-grid"></div>
+          <div class="crypto-bracket crypto-bracket-right"></div>
+        </div>
+        <button class="crypto-btn-sm crypto-btn-paste" id="btnPasteMatrix" style="margin-top:8px; display:none;">
+          📋 Pegar resultado cifrado
+        </button>
+        <button class="crypto-btn-primary crypto-btn-decrypt" id="btnDecryptManual" style="margin-top:10px;">
+          <span>🔓</span> Descifrar Matriz
+        </button>
+        <div class="crypto-result-box" id="decryptManualResultBox" style="margin-top:16px;">—</div>
+      </div>
+    </section>
+
+    <!-- ═══════════ SECCIÓN 4: PASO A PASO ═══════════ -->
+    <section class="crypto-section">
+      <div class="crypto-section-header">
+        <span class="crypto-section-num">4</span>
+        <h3>Desarrollo Paso a Paso</h3>
+        <div style="margin-left:auto; display:flex; gap:8px;">
+          <button class="crypto-btn-sm" id="btnExpandAll">Expandir todo</button>
+          <button class="crypto-btn-sm" id="btnCollapseAll">Contraer todo</button>
+        </div>
+      </div>
+      <div id="cryptoStepsContainer" class="crypto-steps-container">
+        <div class="crypto-empty-state">
+          <span class="crypto-empty-icon">📐</span>
+          <p>Ingresa un texto y haz clic en <strong>Cifrar</strong> o <strong>Descifrar</strong> para ver el procedimiento completo aquí.</p>
+        </div>
+      </div>
+    </section>
+
+  </div> <!-- END moduleCrypto -->
+
+  <script src="script.js"></script>
+  <script src="cayley.js"></script>
+  <script src="crypto.js"></script>
+</body>
+</html>
